@@ -1,0 +1,13 @@
+.venv/
+cache/
+__pycache__/
+
+# Your own game content: texts, pictures and recordings
+game/**/*.txt
+game/**/*.jpg
+game/**/*.jpeg
+game/**/*.png
+game/**/*.webp
+game/**/*.mp3
+game/**/*.m4a
+game/**/*.wav

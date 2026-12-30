@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="el" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ settings.title }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="picture"></div>
+
+  <main class="container min-vh-100 d-flex flex-column py-3">
+    <section id="start" class="panel text-center m-auto p-4">
+      <h1 class="mb-4">{{ settings.title }}</h1>
+      {% if intro %}<p id="intro" class="intro fs-5 mb-4">{{ intro }}</p>{% endif %}
+      <button id="begin" class="btn btn-warning btn-lg w-100">Ξεκινάμε!</button>
+      <button id="restart" class="btn btn-link link-light mt-2" hidden>Από την αρχή</button>
+    </section>
+
+    <section id="stage" class="panel mt-auto mx-auto p-3 p-sm-4" hidden>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span id="label" class="text-warning fw-semibold"></span>
+        <span>
+          <button id="listen" class="btn btn-sm btn-outline-light">🔊 Ξανά</button>
+          <button id="home" class="btn btn-sm btn-outline-light">Αρχική</button>
+        </span>
+      </div>
+      <p id="text" class="fs-5"></p>
+      <form id="form" autocomplete="off">
+        <div class="input-group input-group-lg">
+          <input id="code" class="form-control" placeholder="Γράψτε τον κωδικό" aria-label="Κωδικός"
+                 autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+          <button id="send" class="btn btn-warning">Πάμε</button>
+        </div>
+      </form>
+      <p id="message" class="text-danger-emphasis fs-5 mt-3 mb-0" role="alert"></p>
+    </section>
+  </main>
+
+  <script>
+    let state = {{ state | tojson }};
+  </script>
+  <script src="/static/player.js"></script>
+</body>
+</html>
