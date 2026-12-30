@@ -29,6 +29,9 @@ PORT = 8000
 DRAW = random.random()  # new at every start: decides which narrator reads which stage
 LOOKALIKES = str.maketrans("ABEZHIKMNOPTYX", "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")
 
+# Players wait until the voices are ready.
+progress = {"ready": False, "done": 0, "total": 0, "failed": 0}
+
 app = Flask(__name__)
 app.secret_key = "treasure-hunt"  # only protects game progress; fixed so it survives restarts
 
@@ -128,8 +131,10 @@ def prepare_audio():
     """Generate everything at startup, so the game itself needs no internet."""
     jobs = [(stage_audio, n, voice) for n in spoken_pages() for voice in settings()["voices"].values()]
     jobs += [(wrong_audio, i) for i in range(len(wrong_lines()))]
+    progress["total"] = len(jobs)
     with ThreadPoolExecutor(2) as pool:
         errors = [error for error in pool.map(prepare_one, jobs) if error]
+    progress["ready"] = True  # even with errors: the phones then use their own voice
     if errors:
         print(f"  {len(errors)} of {len(jobs)} voice clips failed. Restart to try them again. {errors[0]}")
     else:
@@ -138,13 +143,19 @@ def prepare_audio():
 
 def prepare_one(job):
     make, *args = job
-    for attempt in range(4):  # the voice service sometimes drops a connection
+    # The voice service sometimes drops a connection, so retry. Not if it looks fully offline.
+    attempts = 4 if progress["failed"] < 2 else 1
+    for attempt in range(1, attempts + 1):
         try:
             make(*args)
-            return None
+            error = None
+            break
         except Exception as e:
             error = e
-            time.sleep(1 + attempt)
+            if attempt < attempts:
+                time.sleep(attempt)
+    progress["done"] += 1
+    progress["failed"] += error is not None
     return error
 
 
@@ -169,13 +180,15 @@ def state():
 
 @app.get("/")
 def player():
+    if not progress["ready"]:
+        return render_template("wait.html", title=settings()["title"], progress=progress)
     return render_template("player.html", settings=settings(), state=state(),
                            intro=read(STAGES / "0.txt"))
 
 
 @app.get("/qr")
 def qr():
-    return render_template("qr.html", url=URL, title=settings()["title"],
+    return render_template("qr.html", url=URL, progress=progress, title=settings()["title"],
                            qr=segno.make(URL).svg_data_uri(scale=10, light="white"))
 
 
@@ -228,6 +241,9 @@ if __name__ == "__main__":
         for v in asyncio.run(edge_tts.list_voices()):
             print(v["ShortName"], v["Gender"])
         sys.exit()
+    with socket.socket() as s:
+        if s.connect_ex(("127.0.0.1", PORT)) == 0:
+            sys.exit("The game is already running. Close its other window first.")
     if not stages():
         sys.exit("There are no pages yet. Create game/stages/1.txt first, see README.md.")
     # The address can be given by hand: start.bat 192.168.1.20

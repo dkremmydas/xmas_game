@@ -20,8 +20,8 @@ each page leads to the place where that page's code is hidden.
 | 3 | the treasure | none, this is the last page |
 
 **2. Write the texts** in `game/stages/`: `1.txt`, `2.txt`, `3.txt` and so on, one file per page. The highest
-number is the last page, which says where the treasure is. `0.txt` is an optional welcome, read when the players
-press start.
+number is the last page, which says where the treasure is. `0.txt` is an optional welcome, read on the
+start page. Phones block sound until the first tap, so there it usually starts when the players tap the screen.
 
 **3. Add the pictures** next to the texts, with the same numbers: `0.jpg`, `1.jpg`, `2.jpg` and so on. They fill
 the screen, so upright photos look best. A page without a picture gets a plain background.
@@ -39,8 +39,8 @@ Players can ignore capitals, accents and spaces.
 
 **6. Set the title and voices** in `game/settings.json` (see [Voices](#voices)).
 
-**7. Start the game:** double-click `start.bat` and wait for "All voices are ready". This can take a few minutes
-the first time.
+**7. Start the game:** double-click `start.bat`. The first time, creating the voices can take a few minutes. Players see
+a waiting page until they are ready, then the game opens by itself.
 
 **8. Test it, then hide the codes.** Play it through on a phone with the sound on. Write each code on paper and
 hide it in its place. To clear your test, press **Αρχική**, then **Από την αρχή**.

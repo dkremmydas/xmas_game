@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="el" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="2">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/bootstrap.min.css">
+</head>
+<body class="d-flex flex-column justify-content-center text-center vh-100 p-4">
+  <h1 class="mb-4">{{ title }}</h1>
+  <p class="fs-5">Οι αφηγητές ετοιμάζονται…</p>
+  <div class="progress mx-auto w-75">
+    <div class="progress-bar bg-warning" style="width: {{ 100 * progress.done // (progress.total or 1) }}%"></div>
+  </div>
+  <p class="text-secondary mt-3">Το παιχνίδι θα ανοίξει μόνο του.</p>
+</body>
+</html>

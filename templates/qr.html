@@ -2,6 +2,7 @@
 <html lang="el" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
+  {% if not progress.ready %}<meta http-equiv="refresh" content="2">{% endif %}
   <title>{{ title }}</title>
   <link rel="stylesheet" href="/static/bootstrap.min.css">
 </head>
@@ -9,5 +10,7 @@
   <h1 class="mb-4">{{ title }}</h1>
   <img src="{{ qr }}" alt="QR code" class="rounded img-fluid" width="360">
   <p class="fs-3 mt-4"><a href="{{ url }}">{{ url }}</a></p>
+  {% if progress.ready %}<p class="fs-4 text-success">Το παιχνίδι είναι έτοιμο!</p>
+  {% else %}<p class="fs-4 text-warning">Ετοιμάζονται οι φωνές… {{ progress.done }} / {{ progress.total }}</p>{% endif %}
 </body>
 </html>
