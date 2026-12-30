@@ -21,7 +21,7 @@ each page leads to the place where that page's code is hidden.
 
 **2. Write the texts** in `game/stages/`: `1.txt`, `2.txt`, `3.txt` and so on, one file per page. The highest
 number is the last page, which says where the treasure is. `0.txt` is an optional welcome, read on the
-start page. Phones block sound until the first tap, so there it usually starts when the players tap the screen.
+start page. Phones block sound until the first tap, so players first see **Πατήστε εδώ**; then the text appears and is read.
 
 **3. Add the pictures** next to the texts, with the same numbers: `0.jpg`, `1.jpg`, `2.jpg` and so on. They fill
 the screen, so upright photos look best. A page without a picture gets a plain background.

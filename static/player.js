@@ -5,26 +5,23 @@ const audio = new Audio();
 let clip = 0;
 let introStarted = false;
 
-function browserVoice(text, spooky, done) {
-  if (!text || !window.speechSynthesis) return done();
+function browserVoice(text, spooky) {
+  if (!text || !window.speechSynthesis) return;
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = 'el-GR';
-  speech.onend = speech.onerror = done;
   if (spooky) { speech.pitch = 0.1; speech.rate = 0.7; }
   speechSynthesis.speak(speech);
 }
 
-function play(url, text, spooky = false, next = () => {}, blocked = () => {}) {
+function play(url, text, spooky = false, blocked = () => {}) {
   const id = ++clip;
-  const done = () => { if (id === clip) next(); }; // ignore clips that were interrupted
-  audio.onended = done;
   window.speechSynthesis?.cancel();
   audio.src = url;
   audio.play().catch(error => {
     if (id !== clip) return;
     if (error.name === 'NotAllowedError') blocked();
     // Clip unavailable (e.g. no internet): use the phone's own voice.
-    if (error.name === 'NotSupportedError') browserVoice(text, spooky, done);
+    if (error.name === 'NotSupportedError') browserVoice(text, spooky);
   });
 }
 
@@ -52,9 +49,16 @@ function hasIntro() {
   return state.first && $('intro') && !$('start').hidden;
 }
 
-function readIntro(next) {
+function readIntro() {
   introStarted = true;
-  play('/audio/0', $('intro').textContent, false, next, () => { introStarted = false; });
+  $('intro').hidden = false;
+  $('begin').textContent = 'Ξεκινάμε!';
+  play('/audio/0', $('intro').textContent, false, () => {
+    // Browsers block sound until the first tap: ask for it, then show and read the text.
+    introStarted = false;
+    $('intro').hidden = true;
+    $('begin').textContent = '🔊 Πατήστε εδώ';
+  });
 }
 
 function showStart() {
@@ -66,7 +70,7 @@ function showStart() {
   $('begin').textContent = underway ? 'Συνέχεια' : 'Ξεκινάμε!';
   $('restart').hidden = !underway;
   introStarted = false;
-  if (hasIntro()) readIntro(); // phones may block this until the first tap
+  if (hasIntro()) readIntro();
 }
 
 async function post(url, body = {}) {
@@ -80,13 +84,10 @@ async function post(url, body = {}) {
 }
 
 $('begin').onclick = () => {
-  if (introStarted || !hasIntro()) return showStage();
-  // The browser blocked the voice until now: read the intro, then open stage 1.
-  $('begin').textContent = 'Παράλειψη';
-  readIntro(showStage);
+  if (introStarted || !hasIntro()) showStage(); else readIntro();
 };
-document.addEventListener('click', event => {
-  if (!introStarted && hasIntro() && event.target !== $('begin')) readIntro();
+document.addEventListener('click', () => {
+  if (!introStarted && hasIntro()) readIntro(); // a tap anywhere works too
 });
 $('listen').onclick = speakStage;
 $('home').onclick = showStart;

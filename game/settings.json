@@ -1,12 +1,8 @@
 {
   "title": "Χριστουγεννιάτικα ΜΠΛΕΞΙΜΑΤΑ",
   "voices": {
-    "Αθηνά": {"voice": "el-GR-AthinaNeural", "rate": "+0%", "pitch": "+0Hz", "echo": "15%"},
-    "Νέστορας": {"voice": "el-GR-NestorasNeural", "rate": "+0%", "pitch": "+0Hz", "echo": "15%"},
     "Άβα": {"voice": "en-US-AvaMultilingualNeural", "rate": "+0%", "pitch": "+0Hz", "echo": "25%"},
     "Άντριου": {"voice": "en-US-AndrewMultilingualNeural", "rate": "+0%", "pitch": "+0Hz", "echo": "25%"},
-    "Αθηνά2": {"voice": "el-GR-AthinaNeural", "rate": "+0%", "pitch": "+0Hz", "echo": "15%"},
-    "Νέστορας2": {"voice": "el-GR-NestorasNeural", "rate": "-10%", "pitch": "+0Hz", "echo": "15%"},
     "Άβα2": {"voice": "en-US-AvaMultilingualNeural", "rate": "-10%", "pitch": "+20Hz", "echo": "5%"},
     "Άντριου2": {"voice": "en-US-AndrewMultilingualNeural", "rate": "+10%", "pitch": "-50Hz", "echo": "5%"}
   },
