@@ -34,7 +34,7 @@ PORT = 8000
 LOOKALIKES = str.maketrans("ABEZHIKMNOPTYX", "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")
 
 # Players wait until the voices are ready.
-progress = {"ready": False, "done": 0, "total": 0, "failed": 0}
+progress = {"ready": False, "done": 0, "total": 0, "failed": 0, "created": 0}
 
 app = Flask(__name__)
 app.secret_key = "treasure-hunt"  # only protects game progress; fixed so it survives restarts
@@ -126,11 +126,16 @@ def back_up(path):
     path.rename(backup)
 
 
+def say(message):
+    print(f"  {message}\n", end="", flush=True)  # one piece, so lines from parallel work do not mix
+
+
 def saved_audio(folder, name, force, text, voice):
     """Return folder/name.mp3, your recording or a narrator. Created only if missing, or with force."""
     existing = recording(folder, name)
     if existing and not force:
         return existing
+    say(f"Creating {folder.name}/{name}.mp3 with {voice['voice']} ...")
     clip = speak(text, **voice)
     while old := recording(folder, name):  # only now that the new clip is safely here
         back_up(old)
@@ -138,6 +143,8 @@ def saved_audio(folder, name, force, text, voice):
     partial = folder / f"{name}.{threading.get_ident()}.part"
     shutil.copyfile(clip, partial)
     partial.replace(path)
+    say(f"Created  {folder.name}/{name}.mp3")
+    progress["created"] += 1
     return path
 
 
@@ -172,7 +179,7 @@ def prepare_audio(force=False, page=None):
     if errors:
         print(f"  {len(errors)} of {len(jobs)} voice clips failed. Restart to try them again. {errors[0]}")
     else:
-        print(f"  All voices are ready ({len(jobs)} clips).")
+        print(f"  All voices are ready ({len(jobs)} in total, {progress['created']} created now).", flush=True)
 
 
 def prepare_one(job):
@@ -187,6 +194,7 @@ def prepare_one(job):
         except Exception as e:
             error = e
             if attempt < attempts:
+                say(f"The voice service did not answer, trying again ({attempt + 1} of {attempts}) ...")
                 time.sleep(attempt)
     progress["done"] += 1
     progress["failed"] += error is not None

@@ -1,7 +1,7 @@
 # Treasure hunt
 
 A treasure hunt for the house. Players scan a QR code with their phones, a voice reads them a riddle, and they
-search for a hidden code. The right code opens the next page. A wrong one gets a spooky answer.
+search for a hidden code. The text itself stays hidden until someone presses **Κείμενο**. The right code opens the next page. A wrong one gets a spooky answer.
 
 You need a Windows computer with [Python](https://www.python.org/downloads/) 3.10 or newer, and phones on the
 same Wi-Fi. The first start needs internet.
@@ -21,10 +21,10 @@ each page leads to the place where that page's code is hidden.
 
 **2. Write the texts** in `game/stages/`: `1.txt`, `2.txt`, `3.txt` and so on, one file per page. The highest
 number is the last page, which says where the treasure is. `0.txt` is an optional welcome, read on the
-start page. Phones block sound until the first tap, so players first see **Πατήστε εδώ**; then the text appears and is read.
+start page. Phones block sound until the first tap, so players first see **Πατήστε εδώ**; then the voice starts.
 
 **3. Add the pictures** next to the texts, with the same numbers: `0.jpg`, `1.jpg`, `2.jpg` and so on. They fill
-the screen, so upright photos look best. A page without a picture gets a plain background.
+the screen. On a phone, a wide picture glides from side to side while the voice speaks, so all of it is seen. A page without a picture gets a plain background.
 `.png`, `.jpeg` and `.webp` work too. If a page has both a `.png` and a `.jpg`, the `.png` is shown.
 
 **4. Write the codes** in `game/codes.txt`, one line per page. The last page needs none.
@@ -100,7 +100,7 @@ Always write the `+` or `-` in `rate` and `pitch`. For Greek, use the `el-GR` vo
 in the name.
 
 **Use your own voice:** save your recording as `game/stages/1.mp3`, in place of the narrator's file. Keep the `.txt`
-file, as its text is still shown. If you save as `.m4a` or `.wav`, delete the `.mp3` of that page.
+file, as **Κείμενο** still shows its text. If you save as `.m4a` or `.wav`, delete the `.mp3` of that page.
 
 **Spooky messages** work the same way: line 1 of `wrong.txt` is saved as `game/wrong/1.mp3`, line 2 as `game/wrong/2.mp3`,
 and so on. Add new lines at the end, so the numbers still match. If you change, remove or reorder lines, delete the

@@ -1,6 +1,6 @@
 body { background: #0b1020; }
 #picture {
-  position: fixed; inset: 0; z-index: -1;
+  position: fixed; inset: 0; z-index: -1; overflow: hidden;
   background: radial-gradient(circle at 50% 30%, #2b3a67, #0b1020) center / cover no-repeat;
 }
 .panel {
@@ -10,8 +10,8 @@ body { background: #0b1020; }
   border-radius: 1rem;
   backdrop-filter: blur(6px);
 }
-.intro { white-space: pre-line; }
-#text { overflow-wrap: anywhere; white-space: pre-line; max-height: 40vh; overflow-y: auto; }
+.story { font-size: .9rem; white-space: pre-line; overflow-wrap: anywhere; max-height: 35vh; overflow-y: auto; }
+#photo { position: absolute; top: 0; left: 0; max-width: none; }
 #picture::after { content: ""; position: absolute; inset: 0; background: #7a0000; opacity: 0; }
 .wrong #picture::after { animation: flash 1.2s; }
 .wrong #stage { animation: shake .5s; }

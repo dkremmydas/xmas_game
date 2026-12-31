@@ -9,6 +9,8 @@ function browserVoice(text, spooky) {
   if (!text || !window.speechSynthesis) return;
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = 'el-GR';
+  speech.onstart = () => setSpeaking(true);
+  speech.onend = speech.onerror = () => setSpeaking(false);
   if (spooky) { speech.pitch = 0.1; speech.rate = 0.7; }
   speechSynthesis.speak(speech);
 }
@@ -29,8 +31,51 @@ function speakStage() {
   play(`/audio/${state.stage}`, state.text);
 }
 
+// The picture fills the screen. The part that does not fit is shown by gliding over it,
+// from the middle to one side, to the other and back, while a voice is speaking.
+const stillPicture = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let glide = null;
+let speaking = false;
+
+function setSpeaking(value) {
+  speaking = value;
+  if (speaking && !stillPicture) glide?.play(); else glide?.pause();
+}
+
+function fitPicture() {
+  const photo = $('photo');
+  if (!photo.naturalWidth) return;
+  const progress = glide?.effect.getComputedTiming().progress ?? 0;
+  glide?.cancel();
+  const scale = Math.max(innerWidth / photo.naturalWidth, innerHeight / photo.naturalHeight);
+  const width = photo.naturalWidth * scale, height = photo.naturalHeight * scale;
+  photo.style.width = `${width}px`;
+  photo.style.height = `${height}px`;
+  const extraX = width - innerWidth, extraY = height - innerHeight;
+  const at = part => ({ transform: `translate(${-extraX * part}px, ${-extraY * part}px)`, easing: 'ease-in-out' });
+  const duration = Math.max(16000, (extraX + extraY) * 2 / 35 * 1000); // about 35 pixels a second
+  glide = photo.animate([at(0.5), at(0), at(0.5), at(1), at(0.5)], { duration, iterations: Infinity });
+  glide.currentTime = progress * duration;
+  setSpeaking(speaking);
+}
+
 function showPicture(n) {
-  $('picture').style.backgroundImage = `url("/image/${n}"), radial-gradient(#2b3a67, #0b1020)`;
+  const photo = $('photo');
+  if (photo.dataset.page === String(n)) return;
+  photo.dataset.page = n;
+  photo.hidden = true; // until loaded; a page without a picture keeps the plain background
+  glide?.cancel();
+  glide = null;
+  photo.src = `/image/${n}`;
+}
+
+$('photo').onload = () => { $('photo').hidden = false; fitPicture(); };
+window.addEventListener('resize', fitPicture);
+audio.addEventListener('playing', () => setSpeaking(true));
+for (const event of ['pause', 'ended', 'emptied']) audio.addEventListener(event, () => setSpeaking(false));
+
+function hideTexts() {
+  for (const story of document.querySelectorAll('.story')) story.hidden = true;
 }
 
 function showStage() {
@@ -39,6 +84,7 @@ function showStage() {
   showPicture(state.stage);
   $('label').textContent = state.final ? 'Τέλος' : `Στάδιο ${state.stage}`;
   $('text').textContent = state.text;
+  hideTexts();
   $('form').hidden = state.final;
   $('message').textContent = '';
   $('code').value = '';
@@ -51,12 +97,10 @@ function hasIntro() {
 
 function readIntro() {
   introStarted = true;
-  $('intro').hidden = false;
   $('begin').textContent = 'Ξεκινάμε!';
   play('/audio/0', $('intro').textContent, false, () => {
-    // Browsers block sound until the first tap: ask for it, then show and read the text.
+    // Browsers block sound until the first tap: ask for it, then read the text.
     introStarted = false;
-    $('intro').hidden = true;
     $('begin').textContent = '🔊 Πατήστε εδώ';
   });
 }
@@ -64,6 +108,7 @@ function readIntro() {
 function showStart() {
   audio.pause();
   showPicture(0);
+  hideTexts();
   $('stage').hidden = true;
   $('start').hidden = false;
   const underway = !state.first;
@@ -91,6 +136,9 @@ document.addEventListener('click', () => {
 });
 $('listen').onclick = speakStage;
 $('home').onclick = showStart;
+for (const button of document.querySelectorAll('[data-shows]')) {
+  button.onclick = () => { $(button.dataset.shows).hidden = !$(button.dataset.shows).hidden; };
+}
 $('restart').onclick = async () => {
   if (!confirm('Να ξεκινήσετε πάλι από την αρχή;')) return;
   state = await post('/restart');
