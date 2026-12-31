@@ -6,5 +6,12 @@
     "Άβα2": {"voice": "en-US-AvaMultilingualNeural", "rate": "-10%", "pitch": "+20Hz", "echo": "5%"},
     "Άντριου2": {"voice": "en-US-AndrewMultilingualNeural", "rate": "+10%", "pitch": "-50Hz", "echo": "5%"}
   },
+  "stages": {
+    "0": "Άντριου",
+    "1": "Άβα2",
+    "2": "Άντριου",
+    "3": "Άβα",
+    "4": "Άντριου2"
+  },
   "spooky_voice": {"voice": "el-GR-NestorasNeural", "rate": "-25%", "pitch": "-35Hz", "echo": "45%"}
 }

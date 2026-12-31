@@ -25,6 +25,7 @@ start page. Phones block sound until the first tap, so players first see **Πα�
 
 **3. Add the pictures** next to the texts, with the same numbers: `0.jpg`, `1.jpg`, `2.jpg` and so on. They fill
 the screen, so upright photos look best. A page without a picture gets a plain background.
+`.png`, `.jpeg` and `.webp` work too. If a page has both a `.png` and a `.jpg`, the `.png` is shown.
 
 **4. Write the codes** in `game/codes.txt`, one line per page. The last page needs none.
 
@@ -45,21 +46,46 @@ a waiting page until they are ready, then the game opens by itself.
 **8. Test it, then hide the codes.** Play it through on a phone with the sound on. Write each code on paper and
 hide it in its place. To clear your test, press **Αρχική**, then **Από την αρχή**.
 
-To make the game longer later, add the next number (`4.txt`, `4.jpg`) and give the page before it a code.
+To make the game longer later, add the next number (`4.txt`, `4.jpg`), give the page before it a code, and choose a
+voice for the new page in `settings.json`.
 
 ## Play
 
 1. Double-click `start.bat`. If Windows asks about the firewall, allow access for the type of network you are on
    (private or public).
 2. A page with the QR code opens. Players scan it.
-3. Keep the black window open while you play. Closing it stops the game.
+3. Keep the black window open while you play. To stop the game, press Ctrl+C in it, or just close it. If Windows asks
+   "Terminate batch job (Y/N)?", the game has already stopped, so either answer is fine.
 
 Each phone keeps its own progress.
 
 ## Voices
 
-Each time the game starts, it draws a random narrator from `voices` for every page. All phones hear the same one.
-All narrators are used before any repeats.
+In `settings.json`, `voices` lists the narrators and `stages` says which one reads each page:
+
+```
+"stages": {
+  "0": "Άντριου",
+  "1": "Άβα"
+}
+```
+
+Use the names from `voices`. Put a comma after every line except the last. A page that is not listed gets the first
+voice. When the game starts, each page without audio is read by its narrator and saved in `game/stages/` as `1.mp3`,
+`2.mp3` and so on.
+
+**A file that exists is never overwritten**, so you can edit it in any audio program. Keep the name, and save as
+`.mp3`, `.m4a` or `.wav`.
+
+**To create a page's audio again**, for example after changing its text or the voices, delete its audio file and
+restart the game.
+
+**To create the audio again**, double-click `force_voices.bat`. The game can stay open. Type a page number to recreate
+only that page, or just press Enter for all pages and spooky messages. In a terminal, `.\force_voices.bat 2` does
+page 2. It uses the voices now in `settings.json`. It only creates the voices and does not start the game.
+
+The previous files, including your own recordings, are kept as `1.mp3.bak`, `2.mp3.bak` and so on (then `.bak2`,
+`.bak3`). To bring one back, delete the new `1.mp3` and rename `1.mp3.bak` to `1.mp3`.
 
 Each voice in `settings.json` has:
 
@@ -73,12 +99,14 @@ Each voice in `settings.json` has:
 Always write the `+` or `-` in `rate` and `pitch`. For Greek, use the `el-GR` voices or ones with `Multilingual`
 in the name.
 
-**Use your own voice:** save a recording with the page's number, such as `game/stages/1.mp3`. It replaces the
-narrator on that page. Keep the `.txt` file, as its text is still shown. For the spooky messages, `game/wrong-1.mp3`
-replaces line 1 of `wrong.txt`, `wrong-2.mp3` line 2, and so on. `.m4a` and `.wav` also work.
+**Use your own voice:** save your recording as `game/stages/1.mp3`, in place of the narrator's file. Keep the `.txt`
+file, as its text is still shown. If you save as `.m4a` or `.wav`, delete the `.mp3` of that page.
 
-**Restart the game after changing texts or voices**, so the new audio is ready before you play. The voices come
-from Microsoft's online service, so your texts are sent there. Once they are ready, the game needs no internet.
+**Spooky messages** work the same way: line 1 of `wrong.txt` is saved as `game/wrong/1.mp3`, line 2 as `game/wrong/2.mp3`,
+and so on. Add new lines at the end, so the numbers still match. If you change, remove or reorder lines, delete the
+audio files of the lines that moved or changed, and restart.
+
+The voices come from Microsoft's online service, so your texts are sent there. Once they are ready, the game needs no internet.
 
 ## If something goes wrong
 
