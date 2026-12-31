@@ -30,13 +30,14 @@
           <button id="listen" class="btn btn-sm btn-outline-light">🔊 Ξανά</button>
           <button class="btn btn-sm btn-outline-light" data-shows="text">Κείμενο</button>
           <button id="home" class="btn btn-sm btn-outline-light">Αρχική</button>
+          <button id="reset" class="btn btn-sm btn-outline-danger">Reset</button>
         </span>
       </div>
       <p id="text" class="story" hidden></p>
       <form id="form" autocomplete="off">
         <div class="input-group input-group-lg">
           <input id="code" class="form-control" placeholder="Γράψτε τον κωδικό" aria-label="Κωδικός"
-                 autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+                 autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
           <button id="send" class="btn btn-warning">Πάμε</button>
         </div>
       </form>
@@ -47,6 +48,6 @@
   <script>
     let state = {{ state | tojson }};
   </script>
-  <script src="/static/player.js"></script>
+  <script src="/static/player.js?v={{ version }}"></script>
 </body>
 </html>

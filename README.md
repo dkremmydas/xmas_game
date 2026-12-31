@@ -23,6 +23,9 @@ each page leads to the place where that page's code is hidden.
 number is the last page, which says where the treasure is. `0.txt` is an optional welcome, read on the
 start page. Phones block sound until the first tap, so players first see **Πατήστε εδώ**; then the voice starts.
 
+For a pause, write the seconds in square brackets: `Τα δώρα σας ευρίσκονται… [3] Πίσω από την τηλεόραση!` waits three
+seconds. `[0.5]` also works. The brackets are not read or shown.
+
 **3. Add the pictures** next to the texts, with the same numbers: `0.jpg`, `1.jpg`, `2.jpg` and so on. They fill
 the screen. On a phone, a wide picture glides from side to side while the voice speaks, so all of it is seen. A page without a picture gets a plain background.
 `.png`, `.jpeg` and `.webp` work too. If a page has both a `.png` and a `.jpg`, the `.png` is shown.
@@ -44,7 +47,7 @@ Players can ignore capitals, accents and spaces.
 a waiting page until they are ready, then the game opens by itself.
 
 **8. Test it, then hide the codes.** Play it through on a phone with the sound on. Write each code on paper and
-hide it in its place. To clear your test, press **Αρχική**, then **Από την αρχή**.
+hide it in its place. To clear your test, press **Reset**.
 
 To make the game longer later, add the next number (`4.txt`, `4.jpg`), give the page before it a code, and choose a
 voice for the new page in `settings.json`.
@@ -53,11 +56,15 @@ voice for the new page in `settings.json`.
 
 1. Double-click `start.bat`. If Windows asks about the firewall, allow access for the type of network you are on
    (private or public).
-2. A page with the QR code opens. Players scan it.
+2. A page with the QR code opens. Players scan it. To print it, open `game/qr.pdf` (12 codes on an A4 page),
+   which is saved at every start.
+   `create_qr.bat` saves it without starting the game. If the computer gets a new network address, the printed code
+   stops working. The black window tells you when that happens, so you can print it again.
 3. Keep the black window open while you play. To stop the game, press Ctrl+C in it, or just close it. If Windows asks
    "Terminate batch job (Y/N)?", the game has already stopped, so either answer is fine.
 
-Each phone keeps its own progress. **‹** goes back one stage. To move forward again, the code must be typed again.
+Each phone keeps its own progress. Restarting the game on the computer resets it for everyone. **‹** goes back one stage. To move forward again, the code must be typed again. **Reset** starts the
+game from the beginning on that phone.
 
 ## Voices
 

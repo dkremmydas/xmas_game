@@ -18,7 +18,8 @@ function browserVoice(text, spooky) {
 function play(url, text, spooky = false, blocked = () => {}) {
   const id = ++clip;
   window.speechSynthesis?.cancel();
-  audio.src = `${url}?t=${Date.now()}`; // a new address each time, so an old recording is never replayed
+  // A new address each time, so an old recording is never replayed.
+  audio.src = loaded[url] || `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
   audio.play().catch(error => {
     if (id !== clip) return;
     if (error.name === 'NotAllowedError') blocked();
@@ -28,8 +29,24 @@ function play(url, text, spooky = false, blocked = () => {}) {
 }
 
 function speakStage() {
-  play(`/audio/${state.stage}`, state.text);
+  play(state.audio, state.text);
 }
+
+// Once this voice is loaded, fetch the next one, so it starts at once when the code is found.
+const loaded = {};
+async function loadNextVoice() {
+  const next = $('start').hidden ? state.next_audio : state.audio;
+  if (!next || next in loaded) return;
+  loaded[next] = null; // on its way
+  try {
+    const response = await fetch(next);
+    if (!response.ok) throw new Error(response.status);
+    loaded[next] = URL.createObjectURL(await response.blob());
+  } catch {
+    delete loaded[next]; // it will be streamed instead
+  }
+}
+audio.addEventListener('canplaythrough', loadNextVoice);
 
 // The picture fills the screen. The part that does not fit is shown by gliding over it,
 // from the middle to one side, to the other and back, while a voice is speaking.
@@ -152,7 +169,7 @@ $('previous').onclick = async () => {
 for (const button of document.querySelectorAll('[data-shows]')) {
   button.onclick = () => { $(button.dataset.shows).hidden = !$(button.dataset.shows).hidden; };
 }
-$('restart').onclick = async () => {
+$('restart').onclick = $('reset').onclick = async () => {
   if (!confirm('Να ξεκινήσετε πάλι από την αρχή;')) return;
   state = await post('/restart');
   showStart();

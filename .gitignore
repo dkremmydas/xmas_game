@@ -11,4 +11,6 @@ game/**/*.webp
 game/**/*.mp3
 game/**/*.m4a
 game/**/*.wav
+game/**/*.aup3*
 game/**/*.bak*
+game/qr.pdf

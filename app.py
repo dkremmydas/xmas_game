@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import socket
@@ -31,13 +32,14 @@ WRONG = GAME / "wrong"
 CACHE.mkdir(exist_ok=True)
 WRONG.mkdir(exist_ok=True)
 PORT = 8000
+PAUSE = re.compile(r"\[(\d+(?:[.,]\d+)?)\]")  # [2] in a text is a pause of 2 seconds
 LOOKALIKES = str.maketrans("ABEZHIKMNOPTYX", "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")
 
 # Players wait until the voices are ready.
 progress = {"ready": False, "done": 0, "total": 0, "failed": 0, "created": 0}
 
 app = Flask(__name__)
-app.secret_key = "treasure-hunt"  # only protects game progress; fixed so it survives restarts
+app.secret_key = os.urandom(32)  # new at every start, so old progress is forgotten and everyone begins again
 
 
 # ---------- game files ----------
@@ -98,9 +100,52 @@ def cached(key, make, extension="mp3"):
     return path
 
 
-def speak(text, voice, rate="+0%", pitch="+0Hz", echo="0%"):
-    clip = cached([text, voice, rate, pitch], edge_tts.Communicate(
+def without_pauses(text):
+    return re.sub(r" *" + PAUSE.pattern, "", text)
+
+
+def plain_speech(text, voice, rate, pitch):
+    return cached([text, voice, rate, pitch], edge_tts.Communicate(
         text, voice, rate=rate, pitch=pitch, connect_timeout=5, receive_timeout=10).save_sync)
+
+
+def ffmpeg(*args, data=None):
+    return subprocess.run([get_ffmpeg_exe(), "-v", "error", "-y", *args], input=data, check=True, capture_output=True).stdout
+
+
+def speech_with_pauses(text, voice, rate, pitch):
+    """Speak the whole text once, then insert silence between the words where [seconds] was written."""
+    parts = PAUSE.split(text)  # text, seconds, text, seconds, text ...
+    spoken, pauses = parts[0], []
+    for seconds, part in zip(parts[1::2], parts[2::2]):
+        pauses.append((len(spoken), min(float(seconds.replace(",", ".")), 60)))
+        spoken += "\n" + part
+
+    def make(out):
+        mp3, words = b"", []  # words: (place in the text, start and end in seconds)
+        for chunk in edge_tts.Communicate(spoken, voice, rate=rate, pitch=pitch, boundary="WordBoundary",
+                                          connect_timeout=5, receive_timeout=20).stream_sync():
+            if chunk["type"] == "audio":
+                mp3 += chunk["data"]
+            elif (place := spoken.find(chunk["text"], words[-1][0] + 1 if words else 0)) >= 0:
+                start = chunk["offset"] / 1e7
+                words.append((place, start, start + chunk["duration"] / 1e7))
+        rate_hz = 24000
+        sound = ffmpeg("-i", "-", "-ac", "1", "-ar", str(rate_hz), "-f", "s16le", "-", data=mp3)
+        for place, seconds in reversed(pauses):  # from the end, so earlier times stay right
+            before = [end for p, _, end in words if p < place]
+            after = [start for p, start, _ in words if p >= place]
+            cut = (before[-1] + after[0]) / 2 if before and after else 0 if after else len(sound) / 2 / rate_hz
+            at = int(cut * rate_hz) * 2
+            sound = sound[:at] + bytes(int(seconds * rate_hz) * 2) + sound[at:]
+        ffmpeg("-f", "s16le", "-ar", str(rate_hz), "-ac", "1", "-i", "-", "-b:a", "64k", "-f", "mp3", out, data=sound)
+
+    return cached([text, voice, rate, pitch, "pauses"], make)
+
+
+def speak(text, voice, rate="+0%", pitch="+0Hz", echo="0%"):
+    make = speech_with_pauses if PAUSE.search(text) else plain_speech
+    clip = make(text, voice, rate, pitch)
     strength = min(float(echo.strip("%")) / 100, 0.9)
     if strength <= 0:
         return clip
@@ -211,16 +256,36 @@ def send_audio(make, *args):
 
 # ---------- pages ----------
 
+@app.after_request
+def never_reuse_pages(response):
+    """Phones like to reopen a saved copy of a page, with its old script. Always send a fresh one."""
+    if response.mimetype in ("text/html", "application/json"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.context_processor
+def script_version():
+    return {"version": (BASE / "static" / "player.js").stat().st_mtime_ns}
+
+
+def audio_url(n):
+    """The address changes when the recording changes, so an old one is never replayed."""
+    clip = n is not None and recording(STAGES, n)
+    return None if n is None else f"/audio/{n}?v={clip.stat().st_mtime_ns if clip else 0}"
+
+
 def state():
     """The stage this browser is at."""
     numbers = stages()
     n = session.get("stage")
     if n not in numbers:
         n = numbers[0]
+    following = min((m for m in numbers if m > n), default=None)
     return {"stage": n, "first": n == numbers[0], "final": n == numbers[-1],
             "previous": max((m for m in numbers if m < n), default=None),
-            "next": min((m for m in numbers if m > n), default=None),
-            "text": read(STAGES / f"{n}.txt")}
+            "next": following, "audio": audio_url(n), "next_audio": audio_url(following),
+            "text": without_pauses(read(STAGES / f"{n}.txt"))}
 
 
 @app.post("/back")
@@ -234,7 +299,7 @@ def player():
     if not progress["ready"]:
         return render_template("wait.html", title=settings()["title"], progress=progress)
     return render_template("player.html", settings=settings(), state=state(),
-                           intro=read(STAGES / "0.txt"))
+                           intro=without_pauses(read(STAGES / "0.txt")))
 
 
 @app.get("/qr")
@@ -254,7 +319,7 @@ def answer():
         session["stage"] = now["next"]
         return jsonify(correct=True, state=state())
     i = random.randrange(len(wrong_lines()))
-    return jsonify(correct=False, message=wrong_lines()[i], audio=f"/wrong/{i}")
+    return jsonify(correct=False, message=without_pauses(wrong_lines()[i]), audio=f"/wrong/{i}")
 
 
 @app.post("/restart")
@@ -288,7 +353,8 @@ def light_picture(picture):
 
 @app.get("/audio/<int:n>")
 def audio(n):
-    if n not in spoken_pages() or n > state()["stage"]:
+    now = state()
+    if n not in spoken_pages() or n > (now["next"] or now["stage"]):  # the next one may be loaded in advance
         abort(404)
     return send_audio(stage_audio, n)
 
@@ -310,12 +376,58 @@ def my_ip():
         return s.getsockname()[0]
 
 
+def save_qr_pdf(url):
+    """Save game/qr.pdf: an A4 page with 12 QR codes to cut out, each with the address below it."""
+    path = GAME / "qr.pdf"
+    rows = list(segno.make(url, error="m").matrix)
+    columns, lines, size = 3, 4, 145
+    width, height = 595 / columns, 842 / lines  # in points; A4 is 595 x 842
+    box = size / len(rows)
+    page = "0.7 G [4 4] 0 d\n"  # grey dashed cutting lines
+    page += "".join(f"{i * width:.2f} 0 m {i * width:.2f} 842 l\n" for i in range(1, columns))
+    page += "".join(f"0 {i * height:.2f} m 595 {i * height:.2f} l\n" for i in range(1, lines)) + "S\n"
+    for column in range(columns):
+        for line in range(lines):
+            left, top = column * width + (width - size) / 2, (line + 1) * height - 24
+            page += "".join(f"{left + x * box:.2f} {top - (y + 1) * box:.2f} {box + .05:.2f} {box + .05:.2f} re\n"
+                            for y, row in enumerate(rows) for x, dark in enumerate(row) if dark)
+            text_left = column * width + (width - len(url) * 5.4) / 2  # Courier letters are 0.6 of the font size wide
+            page += f"f\nBT /F1 9 Tf {text_left:.2f} {top - size - 18:.2f} Td ({url}) Tj ET\n"
+    page = page.encode()
+    objects = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
+               b" /Resources << /Font << /F1 5 0 R >> >> >>",
+               b"<< /Length %d >>\nstream\n%s\nendstream" % (len(page), page),
+               b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>"]
+    pdf, places = b"%PDF-1.4\n", []
+    for number, content in enumerate(objects, 1):
+        places.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (number, content)
+    table = b"".join(b"%010d 00000 n \n" % place for place in places)
+    pdf += b"xref\n0 6\n0000000000 65535 f \n%strailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (table, len(pdf))
+    old = path.read_bytes() if path.exists() else b""
+    if old == pdf:
+        return print("  QR codes to print: game/qr.pdf (the address has not changed)")
+    try:
+        path.write_bytes(pdf)
+    except OSError:
+        return print("  WARNING: could not save game/qr.pdf. If it is open in another program, close it and try again.")
+    print("  QR codes to print: game/qr.pdf")
+    if old and f"({url})".encode() not in old:
+        print("  NOTE: the address of this computer has changed, so a QR code you printed before will not work. Print it again.")
+
+
 if __name__ == "__main__":
     signal.signal(signal.SIGINT, stop)
     args = sys.argv[1:]
     if args == ["voices"]:  # start.bat voices
         for v in asyncio.run(edge_tts.list_voices()):
             print(v["ShortName"], v["Gender"])
+        sys.exit()
+    if args[:1] == ["qr"]:  # create_qr.bat: only save the QR code, do not start the game
+        url = f"http://{args[1] if args[1:] else my_ip()}:{PORT}/"
+        print(f"\n  Players: {url}")
+        save_qr_pdf(url)
         sys.exit()
     if not stages():
         sys.exit("There are no pages yet. Create game/stages/1.txt first, see README.md.")
@@ -342,6 +454,7 @@ if __name__ == "__main__":
     # The address can be given by hand: start.bat 192.168.1.20
     URL = f"http://{args[0] if args else my_ip()}:{PORT}/"
     print(f"\n  Players: {URL}\n  QR code: http://localhost:{PORT}/qr\n\n  To stop: press Ctrl+C or close this window.\n")
+    save_qr_pdf(URL)
     for n in stages()[:-1]:
         if not codes().get(str(n)):
             print(f"  WARNING: stage {n} has no code in codes.txt")
