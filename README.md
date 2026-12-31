@@ -57,7 +57,7 @@ voice for the new page in `settings.json`.
 3. Keep the black window open while you play. To stop the game, press Ctrl+C in it, or just close it. If Windows asks
    "Terminate batch job (Y/N)?", the game has already stopped, so either answer is fine.
 
-Each phone keeps its own progress.
+Each phone keeps its own progress. **‹** goes back one stage. To move forward again, the code must be typed again.
 
 ## Voices
 

@@ -84,10 +84,10 @@ def wrong_lines():
 
 # ---------- voices ----------
 
-def cached(key, make):
-    """Return cache/<key>.mp3, calling make(path) to create it only the first time."""
+def cached(key, make, extension="mp3"):
+    """Return cache/<key>.<extension>, calling make(path) to create it only the first time."""
     name = hashlib.sha256("|".join(key).encode()).hexdigest()[:24]
-    path = CACHE / f"{name}.mp3"
+    path = CACHE / f"{name}.{extension}"
     if not path.exists():
         partial = CACHE / f"{name}.{threading.get_ident()}.part"
         try:
@@ -212,12 +212,21 @@ def send_audio(make, *args):
 # ---------- pages ----------
 
 def state():
+    """The stage this browser is at."""
     numbers = stages()
     n = session.get("stage")
     if n not in numbers:
         n = numbers[0]
     return {"stage": n, "first": n == numbers[0], "final": n == numbers[-1],
+            "previous": max((m for m in numbers if m < n), default=None),
+            "next": min((m for m in numbers if m > n), default=None),
             "text": read(STAGES / f"{n}.txt")}
+
+
+@app.post("/back")
+def back():
+    session["stage"] = state()["previous"] or state()["stage"]
+    return jsonify(state())
 
 
 @app.get("/")
@@ -241,7 +250,8 @@ def answer():
         return jsonify(correct=True, state=now)
     code = simplify(data["code"])
     if code and code == codes().get(str(now["stage"])):
-        session["stage"] = next(n for n in stages() if n > now["stage"])
+        session.permanent = True  # keep the progress when the browser is closed
+        session["stage"] = now["next"]
         return jsonify(correct=True, state=state())
     i = random.randrange(len(wrong_lines()))
     return jsonify(correct=False, message=wrong_lines()[i], audio=f"/wrong/{i}")
@@ -255,9 +265,25 @@ def restart():
 
 @app.get("/image/<int:n>")
 def image(n):
-    if n > state()["stage"]:
+    now = state()
+    if n > (now["next"] or now["stage"]):  # the next picture may be loaded in advance
         abort(404)
-    return send_file(find(STAGES, n, "png", "jpg", "jpeg", "webp") or abort(404))
+    picture = find(STAGES, n, "png", "jpg", "jpeg", "webp") or abort(404)
+    return send_file(light_picture(picture))
+
+
+def light_picture(picture):
+    """Phones get a smaller copy of heavy pictures. The original file is not changed."""
+    info = picture.stat()
+    if info.st_size < 700_000:
+        return picture
+    try:
+        return cached([picture.name, str(info.st_mtime_ns), str(info.st_size)], lambda out: subprocess.run(
+            [get_ffmpeg_exe(), "-v", "error", "-y", "-i", str(picture), "-frames:v", "1",
+             "-vf", "scale='min(2400,iw)':-2", "-q:v", "3", "-f", "mjpeg", out], check=True), "jpg")
+    except Exception as error:
+        print(f"  Could not make a lighter copy of {picture.name}: {error}")
+        return picture
 
 
 @app.get("/audio/<int:n>")

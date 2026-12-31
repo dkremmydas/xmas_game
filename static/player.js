@@ -18,7 +18,7 @@ function browserVoice(text, spooky) {
 function play(url, text, spooky = false, blocked = () => {}) {
   const id = ++clip;
   window.speechSynthesis?.cancel();
-  audio.src = url;
+  audio.src = `${url}?t=${Date.now()}`; // a new address each time, so an old recording is never replayed
   audio.play().catch(error => {
     if (id !== clip) return;
     if (error.name === 'NotAllowedError') blocked();
@@ -69,7 +69,15 @@ function showPicture(n) {
   photo.src = `/image/${n}`;
 }
 
-$('photo').onload = () => { $('photo').hidden = false; fitPicture(); };
+// Once this picture is done, fetch the next one, so it is ready when the code is found.
+const nextPicture = new Image();
+function loadNextPicture() {
+  const next = $('photo').dataset.page === '0' ? state.stage : state.next;
+  if (next) nextPicture.src = `/image/${next}`;
+}
+
+$('photo').onload = () => { $('photo').hidden = false; fitPicture(); loadNextPicture(); };
+$('photo').onerror = loadNextPicture;
 window.addEventListener('resize', fitPicture);
 audio.addEventListener('playing', () => setSpeaking(true));
 for (const event of ['pause', 'ended', 'emptied']) audio.addEventListener(event, () => setSpeaking(false));
@@ -86,6 +94,7 @@ function showStage() {
   $('text').textContent = state.text;
   hideTexts();
   $('form').hidden = state.final;
+  $('previous').hidden = !state.previous;
   $('message').textContent = '';
   $('code').value = '';
   speakStage();
@@ -136,6 +145,10 @@ document.addEventListener('click', () => {
 });
 $('listen').onclick = speakStage;
 $('home').onclick = showStart;
+$('previous').onclick = async () => {
+  state = await post('/back');
+  showStage();
+};
 for (const button of document.querySelectorAll('[data-shows]')) {
   button.onclick = () => { $(button.dataset.shows).hidden = !$(button.dataset.shows).hidden; };
 }
